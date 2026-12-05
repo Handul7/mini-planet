@@ -53,7 +53,7 @@
 .home-footer { padding:16px 0 24px; border-top:1px solid #b7b5a0; color:#646653; font-size:12px; }
 .home-noscript { position:fixed; bottom:0; left:0; z-index:36; padding:5px; background:#fff5d4; }
 .world-return { position:absolute; top:18px; left:20px; padding:8px 12px; border-radius:3px; background:#fff7df; color:#29493e; pointer-events:auto; text-decoration:none; font-weight:800; }
-.planet-return { text-decoration:none; }
+.planet-return { pointer-events:auto; text-decoration:none; }
 .wardrobe-row { display:flex; align-items:center; justify-content:space-between; margin:9px 0; gap:8px; font:700 13px system-ui,sans-serif; }
 .wardrobe-row select { font:inherit; border:1px solid #b5b9a9; border-radius:5px; background:#fffaf0; padding:5px 8px; color:#344b3d; }
 [data-owner-edit][hidden], #ownerEntrance[hidden] { display:none!important; }
