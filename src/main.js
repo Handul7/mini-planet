@@ -5,9 +5,10 @@ import { UnrealBloomPass } from '../vendor/three/examples/jsm/postprocessing/Unr
 import { ShaderPass } from '../vendor/three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from '../vendor/three/examples/jsm/postprocessing/OutputPass.js';
 import { mergeGeometries } from '../vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
-import { applyPaperSurface, applyPaperObject, makePaperCanopy, paperCutGeometry } from './paper-style.js?v=114';
+import { applyPaperSurface, applyPaperObject, makePaperCanopy, paperCutGeometry } from './paper-style.js?v=121';
 import { makePaperSlab, makePaperHouseShell, makePaperRelief, makePaperTierRoof, makePaperTower, makePaperWindowTrim, makePaperDoor, makePaperRose } from './world/paper-assets.js?v=114';
-import { makeStreetPavers, makePlazaPavers } from './world/village-paving.js?v=112';
+import { paperStock, printLandscape, makeStationeryHouse, makeGardenBed, makeWinterFir, makeHarborSail } from './world/stationery.js?v=121';
+import { makeStreetPavers, makePlazaPavers } from './world/village-paving.js?v=121';
 import { makeIslandMooring, makePaperGrove, makeWindLookout } from './world/island-places.js?v=114';
 import { makePaperPublicSpace } from './world/public-spaces.js?v=115';
 import { createRoseStory } from './rose-story.js?v=105';
@@ -25,8 +26,8 @@ import {
   makeStreetEdges,
 } from './world/harbor-kit.js?v=114';
 import { createAgentStatusSource } from './status-source.js?v=70';
-import { createSkySystem } from './sky.js?v=114';
-import { prepareSeasonalGround } from './seasonal-surfaces.js?v=114';
+import { createSkySystem } from './sky.js?v=121';
+import { prepareSeasonalGround } from './seasonal-surfaces.js?v=121';
 import { createAmbientAudio } from './ambient-audio.js?v=104';
 import { createAgentActivityTools } from './agent-activity.js?v=70';
 import { createPerformanceGovernor } from './performance.js?v=119';
@@ -214,8 +215,8 @@ const THEME = {
     planet:   0x86a47b,                                  // land globe; water exists only in registered sea meshes
     landDeep: 0x365846,
     outline:  0x5d6268,                                  // soft graphite line; agents carry the color accents
-    fogDay:   0xdceff7, fogTwilight: 0xe8d8df, fogNight: 0x25344a,
-    skyDay:   { top: 0x6fb7e8, mid: 0xa8d8f0, bottom: 0xeaf6ff },
+    fogDay:   0xe5ddc9, fogTwilight: 0xe8d8df, fogNight: 0x25344a,
+    skyDay:   { top: 0xb5c5bd, mid: 0xead9b8, bottom: 0xf6e8d1 },
     // The former lavender/apricot day palette now belongs only to the
     // dawn/dusk transition instead of tinting the whole daytime scene.
     skyTwilight: { top: 0x879fd1, mid: 0xd4aeca, bottom: 0xf7c7aa },
@@ -225,7 +226,7 @@ const THEME = {
     coastSand: 0xeee2bd, breakwater: 0xa8bcc2,
     islandGrass: 0xa8cb92, harborDeck: 0xad8881,
     marketPath: 0xc2b291, camelliaPath: 0x8fa584,
-    roadAsphalt: 0x9aa8a4, roadLine: 0xebeee4,
+    roadAsphalt: 0xa58c69, roadLine: 0xebeee4,
     dirt:     0x987d60,
     snowTop:  0xf4f9fd, snowEdge: 0xcfe0ea,
     rosePetal: 0xd91f4e, roseCore: 0xa80f38,
@@ -470,7 +471,7 @@ function materialBatchKey(material) {
     material.type, color, emissive, material.emissiveIntensity || 0,
     material.map?.uuid || '', material.gradientMap?.uuid || '',
     material.side, material.transparent, material.opacity,
-    material.depthWrite, material.blending, material.vertexColors,
+    material.depthWrite, material.blending, material.vertexColors, material.userData.seasonMask || '',
   ].join('|');
 }
 
@@ -547,7 +548,7 @@ function disposeObject(root) {
     if (obj.geometry) geometries.add(obj.geometry);
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
     for (const mat of mats) {
-      if (mat) materials.add(mat);
+      if (mat && !mat.userData.seasonMask) materials.add(mat);
     }
   });
   geometries.forEach(geometry => geometry.dispose());
@@ -568,6 +569,7 @@ const SEA_BAND_MIN_Y = -0.70;
 const SEA_BAND_MAX_Y = 0.20;
 
 const skySystem = createSkySystem({
+  skyPaper: paperStock('fiber'),
   scene,
   camera,
   renderer,
@@ -614,7 +616,7 @@ const planet = new THREE.Mesh(
   planet.geometry.computeVertexNormals();
 }
 planet.receiveShadow = true;
-applyPaperSurface(planet.material);
+printLandscape(applyPaperSurface(planet.material));
 skySystem.attachGround(planet.material);
 scene.add(planet);
 addOutline(planet, 1.012); // thin rim so the globe reads as one big cartoon shape
@@ -1081,7 +1083,7 @@ function makePondWaterMat() {
 }
 
 function makeSeaWaterMat() {
-  return new THREE.MeshToonMaterial({
+  return printLandscape(applyPaperSurface(new THREE.MeshToonMaterial({
     color: THEME.world.seaMid,
     gradientMap: TOON_GRAD,
     emissive: THEME.world.seaDeep,
@@ -1089,7 +1091,7 @@ function makeSeaWaterMat() {
     transparent: false,
     opacity: 1,
     depthWrite: true,
-  });
+  })), true);
 }
 
 // (makeLake / registerLakeZones are gone — lakes are drawn 'pond' paths now.)
@@ -1132,6 +1134,12 @@ function makeVillageTerrace(rx = 1.05, rz = 0.56, accentColor = 0x879a8b) {
   top.position.y = 0.145;
   top.receiveShadow = true;
   prepareSeasonalGround(top);
+  for (const side of [-1,1]) {
+    const garden=makeGardenBed(side*1.78,.54);
+    garden.position.set(side*rx*.77,.08,-rz*.37);
+    garden.rotation.y=side*1.1;
+    g.add(garden);
+  }
   const identityRim = new THREE.Mesh(
     new THREE.TorusGeometry(0.88, 0.035, 5, 28),
     toonMat(accentColor),
@@ -1700,7 +1708,7 @@ function makeCottage({ wall = 0xf7f5f0, roof = 0xe8896b, scale = 1, ownerKey = '
     edgeMaterial: paperEdge,
     glassMaterial: windowMat,
   });
-  g.add(architecture);
+  g.add(architecture, makeStationeryHouse(ownerKey));
   g.scale.setScalar(scale);
   g.userData.colliderRadius = 0.27 * scale;
   g.userData.windowMaterials = [windowMat];
@@ -1723,6 +1731,9 @@ function makeCottage({ wall = 0xf7f5f0, roof = 0xe8896b, scale = 1, ownerKey = '
 function makeFishingBoat(color = 0xf2f0e8) {
   const g = new THREE.Group();
   const floatBody = new THREE.Group();
+  const sail = makeHarborSail();
+  sail.position.set(0, 0, .24);
+  floatBody.add(sail);
   const hull = makePaperRelief(toonMat, { template: 'hull', color, layers: 5, step: 0.055 });
   hull.rotation.x = Math.PI / 2; hull.position.y = 0.22;
   const deck = new THREE.Mesh(paperCutGeometry('hull', 0.035), [toonMat(0xf0e9d4), toonMat(0xdbcab7)]);
@@ -2429,6 +2440,13 @@ function makeLighthouse(ownerKey = '') {
 // animation rig.
 function makeOpsBeacon() {
   const g = new THREE.Group();
+  // The compass garden belongs to the civic landmark and follows edits to it.
+  for (const [x,z,angle,scale] of [[-1.28,.32,.65,.73],[1.32,.25,-.65,.70],[-.90,-1.24,1.7,.79],[1.12,-1.14,2.5,.72]]) {
+    const bed = makeGardenBed(angle,scale);
+    bed.position.set(x,-.03,z);
+    bed.rotation.y=angle;
+    g.add(bed);
+  }
   const graphite = toonMat(0x53656b);
   const pale = toonMat(0xe8f0ee);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.70, 0.14, 12), graphite);
@@ -3130,6 +3148,32 @@ function clearProps() {
 // paths: a path record is { kind:'path', type:'road'|'river', points:[[x,z],…] }.
 // They're drawn by clicking points in edit mode, and saved in the same layout.
 // ===========================================================================
+function plantHarborGardens(group, center) {
+  const basis=tangentBasis(center);
+  for (const [x,z,scale] of [[-.30,-.20,.83],[.34,-.20,.87],[-.51,.40,1.08],[.56,.47,1.04]]) {
+    const dir=center.clone().addScaledVector(basis.east,x).addScaledVector(basis.north,z).normalize();
+    const grove=new THREE.Group();
+    for (const [ox,oz,size,angle] of [[-.40,0,.85,.9],[.46,.13,.68,2.8]]) {
+      const bed=makeGardenBed(angle,size);
+      bed.position.set(ox,.03,oz);
+      bed.rotation.y=angle;
+      grove.add(bed);
+    }
+    const fir=makeWinterFir(.38);
+    fir.position.set(.36,.04,-.51);
+    grove.add(fir);
+    grove.scale.setScalar(scale);
+    placeOnSphereFacing(grove,dir,basis.north,.10);
+    group.add(grove);
+  }
+}
+
+function streetPaper(color) {
+  const material = toonMat(color);
+  material.map = paperStock('paving');
+  return material;
+}
+
 const PATH_DEFS = {
   road: {
     label: '도로',
@@ -3146,10 +3190,11 @@ const PATH_DEFS = {
         // Fill the old traffic-ring silhouette without changing its safe route.
         for (const child of g.children.slice()) disposeObject(child);
         g.clear();
-        g.add(makeCapMesh(center, rim, { lift: 0.139, material: toonMat(0xaab7b0) }));
-        g.add(makePlazaPavers(center, rim, { radius: R, terrainRadius, materialFactory: toonMat, tangentBasis }));
+        g.add(makeCapMesh(center, rim, { lift: 0.139, material: toonMat(0xa58c69) }));
+        g.add(makePlazaPavers(center, rim, { radius: R, terrainRadius, materialFactory: streetPaper, tangentBasis }));
+        plantHarborGardens(g,center);
       } else {
-        g.add(makeStreetPavers(points, { radius: R, terrainRadius, splineDirs, materialFactory: toonMat }));
+        g.add(makeStreetPavers(points, { radius: R, terrainRadius, splineDirs, materialFactory: streetPaper }));
       }
       const walkZones = registerPathZones(
         splineDirs(points, { step: 0.055 }).dirs, 0.09, 'road-walk', 0.055, registerBridgeZone
@@ -3682,10 +3727,10 @@ const LEGACY_LAYOUT_KEYS = Object.freeze([
 const LAYOUT_BACKUP_KEY = 'HandulPlanet_layout_backups_v1';
 const LAYOUT_SCHEMA_VERSION = 2;
 const HOME_PALETTE_MIGRATIONS = Object.freeze({
-  rodi: Object.freeze({ fromWall: 0xf3ecd8, fromRoof: 0xd8af45, wall: 0xe8e9ed, roof: 0x1f2a44 }),
-  jarvis: Object.freeze({ fromWall: 0xe3eaed, fromRoof: 0x71879e, wall: 0xdce3e6, roof: 0x4f6f8f }),
-  yul: Object.freeze({ fromWall: 0xdcecea, fromRoof: 0x63b5b1, wall: 0xdbe7e4, roof: 0x1c4f5a }),
-  ludwig: Object.freeze({ fromWall: 0xe9e4ee, fromRoof: 0x9188bd, wall: 0xe3e4e9, roof: 0x737d91 }),
+  rodi: Object.freeze({ fromWall: 0xf3ecd8, fromRoof: 0xd8af45, wall: 0xead8b3, roof: 0x364052 }),
+  jarvis: Object.freeze({ fromWall: 0xe3eaed, fromRoof: 0x71879e, wall: 0xeecfa6, roof: 0xaa5539 }),
+  yul: Object.freeze({ fromWall: 0xdcecea, fromRoof: 0x63b5b1, wall: 0xd4d5b1, roof: 0x41776c }),
+  ludwig: Object.freeze({ fromWall: 0xe9e4ee, fromRoof: 0x9188bd, wall: 0xe4cba8, roof: 0x454e70 }),
   anne: Object.freeze({ fromWall: 0xf2e1df, fromRoof: 0xe38c88, wall: 0xe6eee5, roof: 0x8faf8f }),
 });
 const HARBOR_SPACING_MIGRATIONS = Object.freeze([
@@ -4415,10 +4460,10 @@ const HARBOR_FRONT_LAYOUT = [
   // remain at the harbor; short lanes connect each neighborhood to the core.
   { type: 'workPlaza', x: 0.00, z: 0.10, yaw: 0, rx: 0.46, rz: 0.30 },
   { type: 'opsBeacon', x: 0.00, z: 0.10, yaw: 0, scale: 0.68 },
-  { type: 'cottage', ownerKey: 'rodi',   x: -0.10, z: 1.02, yaw: 3.14, scale: 0.64, wall: 0xe8e9ed, roof: 0x1f2a44 },
-  { type: 'cottage', ownerKey: 'jarvis', x: -1.08, z: 0.04, yaw: 1.40, scale: 0.62, wall: 0xdce3e6, roof: 0x4f6f8f },
-  { type: 'cottage', ownerKey: 'yul',    x: 0.96, z: -0.02, yaw: -1.20, scale: 0.62, wall: 0xdbe7e4, roof: 0x1c4f5a },
-  { type: 'cottage', ownerKey: 'ludwig', x: -1.15, z: 0.82, yaw: 1.90, scale: 0.62, wall: 0xe3e4e9, roof: 0x737d91 },
+  { type: 'cottage', ownerKey: 'rodi',   x: -0.10, z: 1.02, yaw: 3.14, scale: 0.64, wall: 0xead8b3, roof: 0x364052 },
+  { type: 'cottage', ownerKey: 'jarvis', x: -1.08, z: 0.04, yaw: 1.40, scale: 0.62, wall: 0xeecfa6, roof: 0xaa5539 },
+  { type: 'cottage', ownerKey: 'yul',    x: 0.96, z: -0.02, yaw: -1.20, scale: 0.62, wall: 0xd4d5b1, roof: 0x41776c },
+  { type: 'cottage', ownerKey: 'ludwig', x: -1.15, z: 0.82, yaw: 1.90, scale: 0.62, wall: 0xe4cba8, roof: 0x454e70 },
   { type: 'cottage', ownerKey: 'anne',   x: 1.30, z: 0.80, yaw: -2.00, scale: 0.62, wall: 0xe6eee5, roof: 0x8faf8f },
 
   // Shared landmarks give each district a public purpose beyond its home.
@@ -5439,7 +5484,7 @@ function labelOcclusionReason(label, buildings) {
 }
 
 function labelPriority(label) {
-  let priority = LABEL_PRIORITY[label.kind] || LABEL_PRIORITY.default;
+  let priority = label.isServiceDoor ? 105 : LABEL_PRIORITY[label.kind] || LABEL_PRIORITY.default;
   if (label.emoji) priority += 8;
   if (typeof focusNpc !== 'undefined' && label.target === focusNpc) priority += 20;
   return priority;
@@ -5494,9 +5539,10 @@ function updateWorldLabels() {
 
   for (const label of worldLabels) {
     const { target, element } = label;
+    const hideName = experienceMode === 'explore' && (label.kind === 'agent' || label.kind === 'player');
     const hideHomeLabel = label.kind === 'home'
-      && (experienceMode === 'dashboard' || label !== nearestHomeLabel);
-    if (!label.enabled || !target?.parent || hideHomeLabel) {
+      && (experienceMode === 'dashboard' || (!label.isServiceDoor && label !== nearestHomeLabel));
+    if (!label.enabled || !target?.parent || hideHomeLabel || hideName) {
       element.hidden = true;
       label.hiddenReason = !label.enabled ? 'disabled' : hideHomeLabel ? 'home-priority' : 'detached';
       continue;
@@ -6720,13 +6766,18 @@ assignAgentHomes = function (repositionNpcs = false) {
     homeMarkers.push(flag);
 
     // nameplate above the door — moves/scales with the house in edit mode
-    const plate = createWorldLabel(`${a.kor}의 집`, {
+    const entrance = publicEntrance(a);
+    const plate = createWorldLabel(entrance?.name || `${a.kor}의 집`, {
       target: home.mesh,
       offset: home.mesh.userData.homeLabelOffset || new THREE.Vector3(0, 3.9, 1.9),
       direction: () => home.dir,
       color: cssHex(a.color),
       kind: 'home',
+      onActivate: () => enterAgentHome(a),
     });
+    plate.isServiceDoor = Boolean(entrance);
+    plate.element.title = entrance ? `${entrance.name} 열기` : `${a.kor}의 집 보기`;
+    plate.element.classList.toggle('service-door-label', plate.isServiceDoor);
     homeLabels.push(plate);
 
     // on first assignment, drop each agent near their own house
@@ -7077,6 +7128,21 @@ let dashboardUpdatePatrol = () => {}; // optional read-only monitoring tour
 let dashboardStopPatrol = () => {};
 let dashboardPatrolState = () => ({ enabled: false });
 let dashboardOpenAgentByIndex = () => {};
+function publicEntrance(agent) {
+  return [...destinations.filter(entry => entry.house === agent.key), agent.service]
+    .find(entry => entry && serviceDetails(entry).status === 'public' && serviceDetails(entry).url);
+}
+
+function enterAgentHome(agent) {
+  const entry = publicEntrance(agent);
+  if (entry) {
+    markVisitorStep('service');
+    location.assign(serviceDetails(entry).url);
+  } else {
+    openServicePanel(agent);
+  }
+}
+
 let openServicePanel = () => {};        // assigned by the service-panel wiring below
 let closeServicePanel = () => {};       // "
 let refreshOpenServicePanel = () => {};
@@ -7200,11 +7266,11 @@ const DESKTOP_CINEMATIC_CAM_DIST = 26;
 const DASHBOARD_CAM_DIST = 21.5;
 const MOBILE_DASHBOARD_CAM_DIST = 44.0;
 const MOBILE_INTRO_CAM_DIST = 46.0;
-const EXPLORE_CAM_DIST = 6.3;
-const MOBILE_EXPLORE_CAM_DIST = 7.2;
+const EXPLORE_CAM_DIST = 14.2;
+const MOBILE_EXPLORE_CAM_DIST = 29.0;
 const DASHBOARD_CAM_PITCH = 1.00;
-const EXPLORE_CAM_PITCH = 0.72;
-const MOBILE_EXPLORE_CAM_PITCH = 0.78;
+const EXPLORE_CAM_PITCH = 1.22;
+const MOBILE_EXPLORE_CAM_PITCH = 1.26;
 let camDist = DASHBOARD_CAM_DIST;
 let experienceMode = 'dashboard';
 
@@ -7236,8 +7302,8 @@ const _exploreLookTarget = new THREE.Vector3();
 function exploreLookTarget() {
   // Frame the body and the street ahead, not the sky above the visitor's head.
   return _exploreLookTarget.copy(player.position)
-    .addScaledVector(playerDir, CHARACTER_WORLD_SCALE * 0.6)
-    .addScaledVector(camDir, 0.45);
+    .addScaledVector(playerDir, CHARACTER_WORLD_SCALE * 0.6 - Math.min(5.7, Math.max(0, camDist - 7) * .56))
+    .addScaledVector(camDir, 1.2);
 }
 
 function snapFollowCamera() {
@@ -8682,11 +8748,15 @@ addEventListener('mini-planet-update-ready', () => showAppNotice('새 버전의 
 }));
 
 function beginGame(mode = 'dashboard', { cinematic = true } = {}) {
-  roseLabel.element.inert = false;
+  for (const label of worldLabels) label.element.inert = false;
   setExperienceMode(mode);
   if (cinematic) startCameraIntro();
-  else cameraIntro = null;
-  document.body.classList.remove('intro-active');
+  else {
+    cameraIntro = null;
+    player.position.copy(playerDir).multiplyScalar(terrainRadius(playerDir) + 0.05);
+    snapFollowCamera();
+  }
+  document.body.classList.remove('intro-active', 'village-loading');
   const uiRoot = document.querySelector('.ui');
   if (uiRoot) {
     uiRoot.inert = false;
@@ -9697,21 +9767,14 @@ addEventListener('keydown', anyKeyStart);
       .map((item) => item.mesh)], true).some((hit) => hit.distance < boardHits[0].distance)) {
       villageBoard.open(); return;
     }
-    const hits = raycaster.intersectObjects(npcs, true);
-    if (hits.length) {
-      let obj = hits[0].object;
-      while (obj && !npcs.includes(obj)) obj = obj.parent;
-      if (obj && obj.userData.agent) { openAgentCard(obj.userData.agent); return; }
-    }
-    // no agent under the pointer → try their houses (집 클릭 = 서비스 패널)
-    const homes = AGENTS.filter(a => a.home?.mesh);
-    const homeHits = raycaster.intersectObjects(homes.map(a => a.home.mesh), true);
-    if (!homeHits.length) return;
-    let obj = homeHits[0].object;
-    while (obj) {
-      const owner = homes.find(a => a.home.mesh === obj);
-      if (owner) { openServicePanel(owner); return; }
-      obj = obj.parent;
+    const homes = AGENTS.filter(agent => agent.home?.mesh.visible);
+    const houseOwners = new Map(homes.map(agent => [agent.home.mesh, agent]));
+    const visibleNpcs = npcs.filter(npc => npc.visible);
+    const hit = raycaster.intersectObjects([planet, ...visibleNpcs,
+      ...editables.filter(item => item.mesh.visible).map(item => item.mesh)], true).find(hit => hit.object.material?.visible !== false);
+    for (let object = hit?.object; object; object = object.parent) {
+      if (houseOwners.has(object)) { enterAgentHome(houseOwners.get(object)); return; }
+      if (visibleNpcs.includes(object)) { openAgentCard(object.userData.agent); return; }
     }
   });
 
@@ -10382,7 +10445,7 @@ addEventListener('keydown', anyKeyStart);
       promptEl.tabIndex = 0;
       setInteractiveState(promptEl, true);
     } else if (best) {
-      const svc = best.service;
+      const svc = publicEntrance(best) || best.service;
       promptEl.textContent = '';
       const door = document.createElement('span');
       door.textContent = svc ? `${svc.icon || '🚪'} ` : '🚪 ';
@@ -10406,7 +10469,7 @@ addEventListener('keydown', anyKeyStart);
     if (activeBoatItem) return disembarkBoat();
     if (nearBoat) return boardBoat(nearBoat);
     if (!nearAgent) return false;
-    openServicePanel(nearAgent);
+    enterAgentHome(nearAgent);
     return true;
   };
   promptEl.addEventListener('click', activateNearbyService);
@@ -11314,12 +11377,10 @@ if (URL_PARAMS.has('dev')) {
 }
 
 const requestedVisit = URL_PARAMS.get('visit');
-if (['walk', 'agents', 'studio'].includes(requestedVisit)) {
-  beginGame(requestedVisit === 'walk' ? 'explore' : 'dashboard', { cinematic: false });
+if (requestedVisit || !URL_PARAMS.has('dev')) {
+  const dashboardVisit = ['agents', 'studio'].includes(requestedVisit);
+  beginGame(dashboardVisit ? 'dashboard' : 'explore', { cinematic: false });
   if (requestedVisit === 'studio') enterEditMode();
-  if (requestedVisit === 'walk' && !save.data.visitorDressed) {
-    document.getElementById('appearanceToggle')?.click();
-    save.data.visitorDressed = true;
-    save.store();
-  }
+} else {
+  document.body.classList.remove('village-loading');
 }

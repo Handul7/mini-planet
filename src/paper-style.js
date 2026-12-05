@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three/build/three.module.min.js';
-import { prepareSeasonalFoliage } from './seasonal-surfaces.js?v=114';
+import { prepareSeasonalFoliage } from './seasonal-surfaces.js?v=121';
 import { mergeGeometries } from '../vendor/three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PAPER_CONTOURS } from '../assets/papercut/contours.js?v=97';
 

@@ -3,7 +3,7 @@ import * as THREE from '../../vendor/three/build/three.module.min.js';
 // Broad, low-contrast paper stones. One vertex-colored mesh per surface keeps
 // the pattern inexpensive and avoids tiny shadow-casting details that shimmer.
 function pavingBuilder(materialFactory, terrainRadius, lift, color) {
-  const positions = [], normals = [], colors = [];
+  const positions = [], normals = [], colors = [], uvs = [];
   const base = new THREE.Color(color);
   let tiles = 0;
   function tile(project, tone) {
@@ -17,6 +17,7 @@ function pavingBuilder(materialFactory, terrainRadius, lift, color) {
         const n = corners[index];
         positions.push(...n.clone().multiplyScalar(terrainRadius(n) + lift).toArray());
         normals.push(...n.toArray()); colors.push(...tint.toArray());
+        uvs.push((x + (index === 1 || index === 2 ? 1 : 0)) * .19, (z + (index >= 2 ? 1 : 0)) * .16);
       }
     }
     tiles++;
@@ -26,6 +27,7 @@ function pavingBuilder(materialFactory, terrainRadius, lift, color) {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     geometry.computeBoundingSphere();
     const material = materialFactory(0xffffff);
     material.vertexColors = true;
@@ -38,7 +40,7 @@ function pavingBuilder(materialFactory, terrainRadius, lift, color) {
 }
 
 export function makeStreetPavers(points, { radius, terrainRadius, splineDirs, materialFactory,
-  width = 0.86, lift = 0.162, color = 0xacb7b6 } = {}) {
+  width = 0.86, lift = 0.162, color = 0xffedc9 } = {}) {
   const { dirs } = splineDirs(points, { step: 0.012 });
   const builder = pavingBuilder(materialFactory, terrainRadius, lift, color);
   if (dirs.length < 2) return builder.finish('street');
@@ -69,7 +71,7 @@ export function makeStreetPavers(points, { radius, terrainRadius, splineDirs, ma
 }
 
 export function makePlazaPavers(center, rim, { radius, terrainRadius, materialFactory, tangentBasis,
-  lift = 0.163, color = 0xc0c8c1, cell = 0.44 } = {}) {
+  lift = 0.163, color = 0xffefce, cell = 0.44 } = {}) {
   cell = Number.isFinite(cell) ? Math.max(0.2, Math.min(1, cell)) : 0.44;
   const { east, north } = tangentBasis(center);
   const polygon = rim.map((n) => {

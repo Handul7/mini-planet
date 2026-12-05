@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three/build/three.module.min.js';
-import { makePaperCanopy } from '../paper-style.js?v=114';
+import { makePaperCanopy } from '../paper-style.js?v=121';
 import { makePaperSlab } from './paper-assets.js?v=114';
 
 export function makeIslandMooring(materialFactory) {

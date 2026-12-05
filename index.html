@@ -48,10 +48,11 @@
 <link rel="icon" href="favicon.ico" sizes="any" />
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" sizes="180x180" />
 <link rel="manifest" href="manifest.json" />
-<link id="appStyles" rel="stylesheet" href="src/style.css?v=120" />
-<link rel="stylesheet" href="src/home.css?v=120" />
+<link id="appStyles" rel="stylesheet" href="src/style.css?v=121" />
+<link rel="stylesheet" href="src/home.css?v=121" />
 </head>
-<body class="intro-active home-active">
+<body class="intro-active village-loading">
+<div id="villageLoading" role="status"><span class="loading-star" aria-hidden="true">✷</span><span>종이 마을을 펼치는 중…</span></div>
 <main id="planetHome" class="planet-home">
   <div class="home-page">
     <header class="home-mast">
@@ -99,6 +100,7 @@
 <div id="app"></div>
 <div class="world-labels" id="worldLabels"></div>
 <noscript>
+  <style>#villageLoading,#intro{display:none!important}.planet-home{display:block;position:fixed;inset:0;overflow:auto;background:#f8f3e8;z-index:35}</style>
   <p class="home-noscript">서비스 링크는 그대로 열 수 있어요. 3D 산책은 JavaScript가 필요해요.</p>
 </noscript>
 
@@ -126,8 +128,10 @@
 
 <div class="ui" aria-hidden="true" inert>
   <div class="hud card">
-    <a class="brand planet-return" href="./" aria-label="미니플랜츠 홈으로">← 미니플랜츠 홈</a>
+    <a class="brand planet-return" href="./" aria-label="미니플랜츠 홈으로"><span class="planet-byline">한들의 종이 마을</span><span class="village-title" lang="en">Mini Planet<span>.</span></span></a>
+    <a class="village-directory" href="?visit=directory#serviceDirectory">서비스 목록 ↗</a>
     <div class="task">에이전트의 <b>상태와 작업</b>을 지켜보세요. 에이전트 카드는 현재 일, 집은 연결된 <b>결과 서비스</b>를 보여줍니다.</div>
+    <p class="village-instruction">집을 누르면 서비스로 들어가요.</p>
     <div class="mode-switch" aria-label="화면 모드">
       <button id="dashboardModeBtn" class="active" aria-pressed="true">관제</button>
       <button id="exploreModeSwitchBtn" aria-pressed="false">탐험</button>
@@ -140,7 +144,7 @@
 
   <!-- compact weather + local time chip (top-right) -->
   <div class="weather card" id="weather">
-    <button class="climate-toggle" id="climateToggle" type="button" aria-label="계절과 날씨" title="계절과 날씨" aria-expanded="false" aria-controls="climatePanel"><span class="wx-icon" id="wxIcon">⏳</span></button>
+    <button class="climate-toggle" id="climateToggle" type="button" aria-label="계절과 날씨" title="계절과 날씨" aria-expanded="false" aria-controls="climatePanel"><span class="wx-icon" id="wxIcon">☼</span><span id="seasonChip">계절</span></button>
     <span class="wx-temp" id="wxTemp">--°</span>
     <span class="wx-time" id="wxTime">--:--</span>
     <div class="landmark-compass" id="planetCompass" role="img" aria-label="북쪽 장미와 등대 방향 나침반" title="N: 북극의 장미 · S: 정남쪽 · 파란 표식: 실제 등대 방향">
@@ -528,6 +532,6 @@
   <button id="appNoticeAction" type="button" hidden></button>
 </div>
 
-<script type="module" src="src/boot.js?v=120"></script>
+<script type="module" src="src/boot.js?v=121"></script>
 </body>
 </html>

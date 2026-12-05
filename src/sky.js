@@ -3,7 +3,7 @@ import { CITIES, WEATHER_PRESETS, weatherFactors, localClock, seoulSeason, solar
 import { createWeatherStore } from './weather-store.js?v=114';
 import { createClimateControls } from './climate-controls.js?v=114';
 import { createSnow } from './snow.js?v=114';
-import { SEASON_SURFACES, setSurfaceSeason } from './seasonal-surfaces.js?v=114';
+import { SEASON_SURFACES, setSurfaceSeason } from './seasonal-surfaces.js?v=121';
 
 /**
  * Owns every atmospheric concern: sky dome, stars, clouds, rain, lighting,
@@ -17,6 +17,7 @@ export function createSkySystem({
   vignettePass,
   theme,
   radius,
+  skyPaper = null,
   devTimeShiftMs = 0,
   devWeatherPreset = '',
   devSeasonPreset = '',
@@ -25,7 +26,7 @@ export function createSkySystem({
   const { icon: iconEl, temp: tempEl, time: timeEl } = weatherElements;
   scene.fog = new THREE.FogExp2(theme.world.fogDay, 0.0022);
 
-  const skyMaterial = createSkyDome(scene, theme);
+  const skyMaterial = createSkyDome(scene, theme, skyPaper);
   const stars = createStars(scene);
   const clouds = createClouds(scene, radius);
   const rain = createRain(scene, radius);
@@ -116,6 +117,8 @@ export function createSkySystem({
     const temperature = !weatherPreset && current ? ` · ${Math.round(current.temperature_2m)}°C` : '';
     const status = `${locationLabel}${temperature} · ${source}\n${SEASON_SURFACES[season].label} · ${seasonPreset ? '선택한 계절' : '서울 달력 기준'}`;
     if (climateStatus) climateStatus.textContent = status;
+    const seasonChip=document.getElementById('seasonChip');
+    if (seasonChip) seasonChip.textContent=SEASON_SURFACES[season].label;
     const toggle = document.getElementById('climateToggle');
     if (toggle) toggle.title = `${status}\n${weatherPreset || current ? description : '날씨 정보 없음'}`;
   }
@@ -412,7 +415,7 @@ export function createSkySystem({
   };
 }
 
-function createSkyDome(scene, theme) {
+function createSkyDome(scene, theme, skyPaper) {
   const shader = {
     uniforms: {
       top: { value: new THREE.Color(theme.world.skyDay.top) },
@@ -428,6 +431,7 @@ function createSkyDome(scene, theme) {
       }
     `,
     fragmentShader: `
+      uniform sampler2D stock;
       uniform vec3 top;
       uniform vec3 mid;
       uniform vec3 bottom;
@@ -438,10 +442,14 @@ function createSkyDome(scene, theme) {
         vec3 col = h < 0.5
           ? mix(bottom, mid, smoothstep(0.0, 0.5, h))
           : mix(mid, top, smoothstep(0.5, 1.0, h));
-        gl_FragColor = vec4(col, 1.0);
+        vec3 d = normalize(vDir);
+        vec2 paperUv = vec2(atan(d.x,d.z),asin(clamp(d.y,-1.,1.))) * 1.85;
+        float fiber = texture2D(stock, paperUv).r;
+        gl_FragColor = vec4(col * (.80 + fiber * .23), 1.0);
       }
     `,
   };
+  shader.uniforms.stock = { value: skyPaper };
   const material = new THREE.ShaderMaterial({
     ...shader,
     side: THREE.BackSide,

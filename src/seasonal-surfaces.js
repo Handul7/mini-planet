@@ -1,16 +1,18 @@
+import { setStationerySeason } from './world/stationery.js?v=121';
 import * as THREE from '../vendor/three/build/three.module.min.js';
 
 export const SEASON_SURFACES = Object.freeze({
   spring: { label: '봄', ground: 0xa1bb91, leaf: 0xacce98, amount: 0.48 },
   summer: { label: '여름', ground: 0x86a47b, leaf: 0x76ad8c, amount: 0 },
   autumn: { label: '가을', ground: 0xacac86, leaf: 0xd2a267, amount: 0.86 },
-  winter: { label: '겨울', ground: 0xd8e3de, leaf: 0xe2ece5, amount: 0.88 },
+  winter: { label: '겨울', ground: 0xb3b592, leaf: 0xbec9a1, amount: 0.88 },
 });
 let activeSeason = 'summer';
 
 export function setSurfaceSeason(season, groundMaterial) {
   if (!Object.hasOwn(SEASON_SURFACES, season)) return;
   activeSeason = season;
+  setStationerySeason(season);
   if (groundMaterial) groundMaterial.color.set(SEASON_SURFACES[season].ground);
 }
 

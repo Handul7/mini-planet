@@ -26,16 +26,29 @@ if (dev) {
 
 const visit = params.get('visit');
 const ownerPage = params.get('owner') === '1';
-const worldPage = !ownerPage && (dev || ['walk', 'agents', 'studio'].includes(visit));
+const directoryPage = visit === 'directory';
+const worldPage = !ownerPage && !directoryPage;
+function showDirectory() {
+  document.body.classList.remove('village-loading');
+  document.body.classList.add('home-active');
+  document.getElementById('planetHome').hidden = false;
+  if (location.hash === '#serviceDirectory') document.getElementById('serviceDirectory')?.scrollIntoView();
+}
+if (!worldPage) showDirectory();
 if (ownerPage) {
   import('./owner-entry.js').then(module => module.openOwner()).catch(showMiniPlanetBootError);
 }
 if (worldPage) {
   document.body.classList.remove('home-active');
   document.getElementById('planetHome').hidden = true;
-  import(`./main.js?${dev ? `dev=${Date.now()}` : 'v=120'}`).catch((error) => {
+  import(`./main.js?${dev ? `dev=${Date.now()}` : 'v=121'}`).catch((error) => {
     console.error('Mini Planet boot failed', error);
-    showMiniPlanetBootError();
+    showDirectory();
+    const notice = document.createElement('p');
+    notice.className = 'world-fallback';
+    notice.textContent = '이 기기에서 3D 마을을 열 수 없어 서비스 목록을 표시했어요.';
+    document.querySelector('.home-mast')?.after(notice);
+    document.getElementById('serviceDirectory')?.scrollIntoView();
   });
 }
 
