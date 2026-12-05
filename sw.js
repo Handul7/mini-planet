@@ -1,12 +1,16 @@
 // Service worker — caches the complete local app shell for offline / fast repeat loads.
 // Same-origin code is network-first so releases do not stick.
 const CACHE_PREFIX = 'handul-planet-';
-const CACHE = CACHE_PREFIX + 'v119';
+const CACHE = CACHE_PREFIX + 'v120';
 const SHELL = [
   './',
   './index.html',
-  './src/boot.js?v=119',
-  './src/main.js?v=119',
+  './src/home.css?v=120',
+  './assets/home/rodi-paper.jpg',
+  './src/visitor-avatar.js?v=120',
+  './assets/social/og-image.png',
+  './src/boot.js?v=120',
+  './src/main.js?v=120',
   './src/agent-separation.js?v=115',
   './src/service-catalog.js?v=113',
   './src/world/village-paving.js?v=112',
@@ -38,7 +42,7 @@ const SHELL = [
   './src/agent-results.js?v=60',
   './src/agent-signatures.js?v=72',
   './src/input-controls.js?v=119',
-  './src/style.css?v=119',
+  './src/style.css?v=120',
   './favicon.ico',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
@@ -94,6 +98,13 @@ self.addEventListener('fetch', (event) => {
   if (url.searchParams.has('dev')) return;
 
   if (url.origin !== self.location.origin) return;
+  // A root-scoped installation must leave private APIs and sibling services alone.
+  if (request.headers.has('Authorization') || url.searchParams.has('owner') || url.searchParams.get('visit') === 'studio') return;
+  const scope = new URL(self.registration.scope);
+  const relative = url.pathname.slice(scope.pathname.length);
+  if (!url.pathname.startsWith(scope.pathname) || !(
+    ['', 'index.html', 'manifest.json', 'favicon.ico', 'agent-status.json', 'agent-results.json'].includes(relative)
+    || /^(?:src|assets|config|vendor)\//.test(relative))) return;
   // Public dashboard snapshots are live data — never serve them from cache.
   if (url.pathname.endsWith('agent-status.json') || url.pathname.endsWith('agent-results.json')) return;
 

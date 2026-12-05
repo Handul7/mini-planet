@@ -1,7 +1,7 @@
 {
   "name": "Handul Mini Planet",
   "short_name": "Mini Planet",
-  "description": "여섯 AI 에이전트의 작업 상태와 결과물을 보여주는 인터랙티브 3D 항구 행성 대시보드.",
+  "description": "한들의 홈페이지 미니플랜츠. 손님 아바타로 종이 행성을 산책하고, 서비스와 에이전트 관제실을 찾아가세요.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

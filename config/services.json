@@ -15,18 +15,17 @@
   "services": {
     "rodi": {
       "name": "Mini Planet",
-      "desc": "여섯 에이전트의 상태와 결과 공간을 작은 3D 항구 마을에서 둘러보는 대시보드입니다.",
+      "desc": "한들의 서비스와 에이전트가 모인 종이 행성입니다.",
       "features": [
-        "에이전트 관제와 결과 공간",
-        "행성 산책, 배 이동, 집 방문",
-        "배치 편집과 마을 게시판"
+        "손님 아바타로 행성 산책",
+        "서비스 바로가기와 에이전트 관제"
       ],
-      "url": "https://planet.handul.dev/",
+      "url": "https://handul.dev/",
       "repository": "https://github.com/Handul7/mini-planet",
       "availability": "current",
       "icon": "🗼",
-      "note": "지금 보고 있는 서비스입니다. 공개 배포본의 에이전트 상태와 결과는 Hermes 미연결 샘플입니다.",
-      "checkedAt": "2026-09-12",
+      "note": "지금 둘러보고 있는 한들의 홈페이지입니다.",
+      "checkedAt": "2026-12-05",
       "embed": false
     },
     "jarvis": {
@@ -37,12 +36,12 @@
         "최저·최고 기온, 강수량, 풍속 요약",
         "시간별 기온 그래프와 습도·날씨 표"
       ],
-      "url": "https://weather-service-kappa.vercel.app/",
+      "url": "",
       "repository": "https://github.com/Handul7/weather_service",
-      "availability": "public",
+      "availability": "source",
       "icon": "📋",
-      "note": "Open-Meteo 데이터를 사용합니다. 서비스 화면과 서울 검색 결과를 확인했습니다. 예보 조회에는 인터넷 연결이 필요합니다.",
-      "checkedAt": "2026-09-12",
+      "note": "기존 날씨 웹 주소의 배포가 종료되어 프로젝트 저장소를 안내합니다.",
+      "checkedAt": "2026-12-05",
       "embed": false
     },
     "yul": {
@@ -69,13 +68,16 @@
         "로컬 모델·받아쓰기 도구 비교",
         "기기 준비, 원격 운영, 저장공간과 용어집"
       ],
-      "url": "https://handul7.github.io/hermes-local-lab/",
+      "url": "https://handul.dev/services/local-lab/",
       "repository": "https://github.com/Handul7/hermes-local-lab",
       "availability": "public",
       "icon": "📚",
       "note": "설치 목록은 이용 중인 브라우저에 저장됩니다. 실제 프로그램 설치나 계정 동기화를 수행하지 않는 독립적인 개인 가이드입니다.",
-      "checkedAt": "2026-09-12",
-      "embed": false
+      "checkedAt": "2026-12-05",
+      "embed": false,
+      "shortDescription": "맥 미니로 로컬 AI를 시작하는 한국어 가이드",
+      "mark": "✷",
+      "upstream": "https://handul7.github.io/hermes-local-lab/"
     },
     "anne": {
       "name": "KYOBODT 사진관",
@@ -105,9 +107,27 @@
       "repository": "https://github.com/Handul7/open-meteo-weather-web",
       "availability": "source",
       "icon": "👁️",
-      "note": "weather_service와 같은 기능 문서를 가진 관련 저장소입니다. 별도 실행 주소는 확인되지 않았으며, 공개 날씨 화면은 자비스의 '오늘 날씨 검색'에 연결했습니다.",
+      "note": "오늘 날씨 검색의 관련 저장소입니다. 여기서 실험실 소스와 실행 방법을 볼 수 있습니다.",
       "checkedAt": "2026-09-12",
       "embed": false
     }
-  }
+  },
+  "destinations": [
+    {
+      "house": "yul",
+      "name": "이음",
+      "shortDescription": "가상 업무 문서로 체험하는 인수인계 에이전트",
+      "url": "https://insu.handul.dev/",
+      "availability": "public",
+      "mark": "∞"
+    },
+    {
+      "house": "jarvis",
+      "name": "교보 뉴스브리핑",
+      "shortDescription": "보험업 주요 이슈와 근거 기사를 읽는 브리핑",
+      "url": "https://kyoboai.handul.dev/",
+      "availability": "public",
+      "mark": "▤"
+    }
+  ]
 }

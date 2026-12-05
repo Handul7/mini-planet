@@ -1,9 +1,10 @@
-# 🌍 Handul Mini Planet — Interactive Hermes Village
+# Handul Mini Planet
 
-A tiny low-poly 3D planet that doubles as a **public showcase and dashboard shell for the Hermes agent team**.
-Six resonators from 《별의 공명자들》 stroll a cel-shaded miniature world with live weather;
-click any of them and the camera glides over while their status card opens — and every
-cottage is the **front door of one of Handul's services**.
+[한들의 미니플랜츠](https://handul.dev/)는 서비스 안내소와 걸어서 둘러보는 종이 행성입니다. 첫 화면의 서비스 링크는 JavaScript 없이도 열립니다. 손님은 브라우저마다 머리, 옷, 색을 정해 혼자 산책합니다. 기존 여섯 주민의 공개 정체성은 실행 도구와 독립적으로 유지합니다.
+
+`config/services.json`에서 집에 연결할 서비스와 실행 URL을 설정합니다. `destinations`의 `house`에는 주민 키를 넣습니다. 같은 설정으로 홈페이지 안내소와 집 안 링크를 만듭니다. 변경 후 `node scripts/sync-site-metadata.mjs`로 소스 홈페이지를 갱신합니다. 배포 빌드도 안내소를 다시 생성합니다.
+
+관리자 로그인과 에이전트 상태 전달 형식은 [맥 미니 작업실](docs/mac-mini-workspace.md)에 있습니다.
 
 Built with **Three.js / WebGL** — walk-on-a-sphere movement, matte cardstock shading,
 layered paper foliage, folded hulls, and a pastel harbor palette. Original paper templates and
@@ -40,10 +41,8 @@ and up to six sanitized recent results without adding another central building.
 
 ## ✨ Features
 
-- **Public homepage entrance** — the live 3D world remains visible behind an unframed title layer;
-  one primary CTA enters the village, while walk and edit tools stay secondary.
-- **Visitor checklist + avatar color** — an on-demand paper panel teaches the three core interactions
-  and remembers progress locally; a second tile lets visitors recolor their traveler without an account.
+- **Service directory** — static links open the public services. Three.js loads on entering the village.
+- **Guest walks** — each visitor chooses hair, outfit and jacket color. The choices stay in the current browser.
 - **The planet is the dashboard** — a team bar lists all six agents with published states;
   clicking an agent (in 3D or on the bar) opens a status card with their role, fantasy
   identity, public SOUL summary, channel, autonomy boundary, core responsibilities, compact
@@ -307,7 +306,7 @@ HTTPS is required for service workers and the optional weather API.
 
 ### Cloudflare Pages
 
-The public domain is `https://planet.handul.dev/`. This deployment is static;
+The primary domain is `https://handul.dev/`; the existing `https://planet.handul.dev/` address also serves the project. This deployment is static;
 it does not connect to a Mac mini or expose a Hermes API.
 
 In Cloudflare, open **Compute → Workers & Pages → Create application →

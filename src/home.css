@@ -1,0 +1,96 @@
+.planet-home { display:none; }
+.home-active .planet-home { display:block; position:fixed; inset:0; z-index:35; overflow:auto; overscroll-behavior:contain; background:#f8f3e8; color:#233f35; font: 500 15px/1.6 Nunito, -apple-system, system-ui, sans-serif; }
+.home-active #intro, .home-active #app, .home-active .world-labels, .home-active .ui { display:none; }
+.home-page { max-width:1336px; margin:auto; padding:0 clamp(22px,5.6vw,84px); }
+.home-mast, .home-footer { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.home-mast { min-height:78px; border-bottom:1px solid #b7b5a0; }
+.planet-home a { color:inherit; text-decoration:none; }
+.planet-home a:focus-visible { outline:3px solid #bd703a; outline-offset:4px; }
+.home-wordmark { display:inline-flex; gap:10px; align-items:center; font:bold 23px/1 Georgia,serif; letter-spacing:-.06em; }
+.home-wordmark span { font:33px/1 Georgia,serif; color:#aa672a; }
+.home-mast nav,.cover-actions { display:flex; align-items:center; gap:clamp(14px,2.4vw,32px); }
+.home-mast nav a,.directory-link { font-size:14px; font-weight:800; }
+.home-mast nav a:hover,.directory-link:hover,.home-footer a:hover { text-decoration:underline; text-underline-offset:5px; }
+.home-cover { display:grid; grid-template-columns:1.1fr 1fr; gap:4%; align-items:center; padding:clamp(32px,4vw,64px) 0; }
+.cover-author { font-size:14px; font-weight:800; letter-spacing:.075em; color:#786346; margin-bottom:13px; }
+.cover-copy h1 { font:normal clamp(78px,9.7vw,148px)/.81 Georgia, 'Times New Roman', serif; letter-spacing:-.083em; margin:0 0 25px -.06em; }
+.cover-copy h1 em { font-weight:400; }
+.cover-copy h1 span { color:#b17c3f; }
+.cover-description { color:#555b4d; font-size:clamp(14px,1.2vw,17px); line-height:1.75; word-break:keep-all; }
+.cover-actions { margin-top:24px; flex-wrap:wrap; }
+.planet-home .walk-link { color:#fff6de; background:#29493e; padding:12px 20px; border:1px solid #203a32; border-radius:4px; border-bottom-width:3px; box-shadow:2px 3px 0 #d5cab2; font-weight:800; }
+.walk-link b,.directory-link span { margin-left:9px; }
+.walk-link:hover { background:#375c4b; }
+.rodi-plate { position:relative; margin:0; min-width:0; }
+.island-window { display:block; position:relative; overflow:hidden; height:clamp(310px,29vw,420px); background:#d9e8e9; border:1px solid #b4c8c1; border-radius:46% 46% 6px 6px / 28% 28% 6px 6px; box-shadow:4px 5px 0 #d8cbb2; }
+.island-window img { width:100%; height:100%; display:block; object-fit:cover; object-position:64% center; transition:transform .35s ease; }
+/* Keep landmarks in the image coordinate system at every viewport. */
+.island-map { position:absolute; height:100%; aspect-ratio:1200/630; left:62%; transform:translateX(-62%); }
+.island-map img { width:100%; height:100%; }
+.map-door { position:absolute; transform:translate(-50%,-100%); min-width:34px; min-height:38px; display:grid; place-items:center; padding-bottom:9px; }
+.map-door:before { content:""; width:7px; height:7px; background:#294d3c; position:absolute; bottom:9px; transform:rotate(45deg); }
+.map-door span { position:relative; background:#294d3c; color:#fff6df; border:1px solid #d8c395; border-radius:4px; padding:2px 6px; font:700 11px/1.55 Nunito,system-ui,sans-serif; white-space:nowrap; box-shadow:1px 2px 3px #3c442a55; }
+.map-door:hover span,.map-door:focus-visible span { background:#64482c; }
+.map-yul { left:48%; top:33%; }
+.map-jarvis { left:70%; top:35%; }
+.map-ludwig { left:55%; top:61%; }
+.rodi-plate figcaption { position:absolute; bottom:-12px; left:5%; display:flex; align-items:center; gap:9px; background:#f6e6c9; color:#433b2e; padding:4px 13px 4px 5px; transform:rotate(-3deg); box-shadow:2px 3px 0 #a89b7e; pointer-events:none; font-size:11px; }
+.rodi-plate figcaption b { display:block; font-size:13px; }
+.rodi-portrait { width:39px; height:42px; background:url('../assets/home/rodi-paper.jpg') 19% 0 / 475% auto no-repeat; border-radius:50% 50% 3px 3px; }
+.service-directory { border-top:1px solid #a7aa95; padding:24px 0 28px; scroll-margin-top:20px; }
+.service-directory h2 { font-size:clamp(21px,2vw,28px); letter-spacing:-.05em; margin:0 0 15px; }
+.service-doors { display:grid; grid-template-columns:1fr 1fr; gap:0 32px; }
+.service-door { display:flex; align-items:center; gap:16px; padding:16px 2px; border-top:1px solid #cfc9b7; min-width:0; }
+.door-mark { width:48px; height:55px; flex:none; display:grid; place-items:center; border-radius:22px 22px 2px 2px; background:#c5d0b1; color:#345642; font:30px/1 Georgia,serif; box-shadow:2px 2px 0 #aec09f; }
+.service-door:nth-child(2n) .door-mark { background:#e7c8a4; color:#765439; box-shadow:2px 2px 0 #d4b590; }
+.service-door:nth-child(3n) .door-mark { background:#c4d4d6; color:#3c5663; box-shadow:2px 2px 0 #acbfc1; }
+.door-copy { display:flex; flex-direction:column; min-width:0; }
+.door-copy small { font:12px/1.4 Georgia,serif; color:#746c57; }
+.door-copy strong { font-size:17px; line-height:1.55; }
+.door-copy>span { font-size:13px; color:#626454; word-break:keep-all; }
+.service-door b { margin-left:auto; padding:0 4px; color:#626e57; }
+.service-door:hover strong { text-decoration:underline; text-underline-offset:4px; }
+.home-footer { padding:16px 0 24px; border-top:1px solid #b7b5a0; color:#646653; font-size:12px; }
+.home-noscript { position:fixed; bottom:0; left:0; z-index:36; padding:5px; background:#fff5d4; }
+.world-return { position:absolute; top:18px; left:20px; padding:8px 12px; border-radius:3px; background:#fff7df; color:#29493e; pointer-events:auto; text-decoration:none; font-weight:800; }
+.planet-return { text-decoration:none; }
+.wardrobe-row { display:flex; align-items:center; justify-content:space-between; margin:9px 0; gap:8px; font:700 13px system-ui,sans-serif; }
+.wardrobe-row select { font:inherit; border:1px solid #b5b9a9; border-radius:5px; background:#fffaf0; padding:5px 8px; color:#344b3d; }
+[data-owner-edit][hidden], #ownerEntrance[hidden] { display:none!important; }
+.house-doors { display:grid; gap:6px; margin:8px 0; }
+.house-doors a { color:#325349; font-weight:bold; }
+@media(max-width:680px){
+  .home-mast { min-height:59px; }
+  .home-mast nav a { font-size:12px; }
+  .home-wordmark { font-size:19px; gap:6px; }
+  .home-wordmark span { font-size:25px; }
+  .home-cover { grid-template-columns:minmax(0,1fr) minmax(0,.87fr); gap:8px; padding:24px 0; }
+  .cover-copy { display:contents; }
+  .cover-author { grid-column:1; grid-row:1; align-self:end; margin:0 0 13px; font-size:12px; }
+  .cover-copy h1 { grid-column:1; grid-row:2; align-self:start; margin-bottom:8px; font-size:clamp(57px,14.5vw,90px); }
+  .rodi-plate { grid-column:2; grid-row:1/3; }
+  .island-window { height:clamp(165px,40vw,240px); }
+  .map-door span { font-size:9px; padding:2px 4px; }
+  .rodi-portrait { width:26px; height:29px; }
+
+  .rodi-plate figcaption { gap:4px; bottom:-6px; padding:2px 6px; }
+  .rodi-plate figcaption span { font-size:9px; }
+  .cover-description,.cover-actions { grid-column:1/-1; }
+  .cover-description { margin-top:12px; }
+  .cover-actions { margin-top:5px; }
+  .service-doors { grid-template-columns:1fr; }
+  .service-directory { padding:17px 0; }
+  .service-door { gap:12px; padding:12px 0; }
+  .door-mark { width:38px; height:45px; font-size:23px; }
+}
+.owner-dialog { position:fixed; inset:0; margin:auto; width:min(440px,calc(100% - 32px)); padding:28px; border:1px solid #988e76; border-radius:8px; background:#fbf4e7; color:#2d4439; font:15px/1.6 system-ui,sans-serif; box-shadow:5px 7px 0 #6b725d; }
+.owner-dialog::backdrop { background:#202e26a6; }
+.owner-dialog [hidden] { display:none!important; }
+.owner-dialog h2 { font-size:24px; padding-right:30px; }
+.owner-dialog p { margin:9px 0; font-size:14px; }
+.owner-dialog button,.owner-actions a { padding:7px 11px; color:inherit; background:#f0e6d0; border:1px solid #aea189; border-radius:4px; cursor:pointer; font:inherit; }
+.owner-dialog .owner-close { position:absolute; top:12px; right:12px; font-size:20px; line-height:1; }
+.owner-dialog input { width:100%; padding:9px; margin:5px 0 12px; font:inherit; }
+.owner-dialog li { padding:8px 0; list-style:none; border-bottom:1px solid #d3cab8; }
+.owner-dialog li p { margin:3px 0; }
+.owner-actions { display:flex; gap:8px; margin-top:16px; }

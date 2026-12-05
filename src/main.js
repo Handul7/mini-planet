@@ -12,7 +12,8 @@ import { makeIslandMooring, makePaperGrove, makeWindLookout } from './world/isla
 import { makePaperPublicSpace } from './world/public-spaces.js?v=115';
 import { createRoseStory } from './rose-story.js?v=105';
 import { createLandmarkCompass } from './landmark-compass.js?v=108';
-import { renderServiceDetails } from './service-catalog.js?v=113';
+import { makeVisitorWardrobe } from './visitor-avatar.js?v=120';
+import { renderServiceDetails, serviceDetails } from './service-catalog.js?v=113';
 import { createVillageBoard } from './village-board.js?v=102';
 import { createStableSceneTarget, stabilizePaperShadows } from './render-stability.js?v=102';
 import { createVisibilityLoop, createElementSizeCache } from './render-efficiency.js?v=104';
@@ -52,6 +53,17 @@ import {
 } from './agent-results.js?v=60';
 
 const URL_PARAMS = new URLSearchParams(location.search);
+let ownerExpires = 0;
+if (URL_PARAMS.get('visit') === 'studio') {
+  try {
+    const response = await fetch('/owner/session', { cache: 'no-store', redirect: 'error' });
+    const session = response.ok && await response.json();
+    if (session.authenticated === true) ownerExpires = Date.parse(session.expiresAt);
+  } catch (_) { /* static hosts only serve the guest world */ }
+}
+if (ownerExpires > Date.now()) {
+  document.querySelectorAll('[data-owner-edit]').forEach(item => { item.hidden = false; });
+}
 const villageBoard = await createVillageBoard();
 const DEV_TIME_SHIFT_MS = URL_PARAMS.has('dev')
   ? Number(URL_PARAMS.get('timeShiftHours') || 0) * 3600000
@@ -84,6 +96,13 @@ const save = {
   },
 };
 save.load();
+const visitorColors = [0xff9e80, 0xe8896b, 0x5b7c99, 0x62a69a, 0x8e78b5];
+const savedLook = save.data.modelFiles || {};
+save.data.modelFiles = {
+  base: visitorColors.includes(savedLook.base) ? savedLook.base : visitorColors[0],
+  hair: ['crop','bob','bun'].includes(savedLook.hair) ? savedLook.hair : 'crop',
+  outfit: ['jacket','cape','vest'].includes(savedLook.outfit) ? savedLook.outfit : 'jacket',
+};
 
 // ---------------------------------------------------------------------------
 // WORLD CONFIG — the agent roster (config/agents.json) and the house→service
@@ -96,7 +115,7 @@ async function fetchJSON(path) {
   if (!res.ok) throw new Error(`${path} → HTTP ${res.status}`);
   return res.json();
 }
-let AGENT_CONFIG = [], SERVICES = {}, RESULT_COLLECTIONS = {};
+let AGENT_CONFIG = [], SERVICES = {}, destinations = [], RESULT_COLLECTIONS = {};
 const STARTUP_WARNINGS = [];
 let TEAM_CONFIG = {
   name: 'Rodi Team',
@@ -119,7 +138,7 @@ let RUNTIME_CONFIG = {
   publication: {
     mode: 'static-demo',
     label: '정적 데모',
-    notice: 'Hermes 미연결 · 상태와 결과는 공개용 샘플입니다.',
+    notice: '맥 미니 미연결 · 상태와 결과는 공개용 샘플입니다.',
   },
   status: { mode: 'poll', snapshotUrl: 'agent-status.json', eventUrl: '', pollMs: 60000 },
   results: { snapshotUrl: 'agent-results.json' },
@@ -142,12 +161,13 @@ let RUNTIME_CONFIG = {
   }
   if (servicesResult.status === 'fulfilled') {
     SERVICES = servicesResult.value.services || {};
+    destinations = servicesResult.value.destinations || [];
   } else {
     STARTUP_WARNINGS.push('집 서비스 설정을 불러오지 못했습니다.');
     console.warn('config/services.json 로드 실패 — 집은 서비스 없이 표시됩니다:', servicesResult.reason);
   }
 }
-if (IS_LOCAL_RUNTIME && URL_PARAMS.get('publicPreview') !== '1') {
+if (IS_LOCAL_RUNTIME && URL_PARAMS.get('publicPreview') !== '1' && URL_PARAMS.has('dev')) {
   try {
     const localServices = await fetchJSON('config/services.local.json');
     SERVICES = { ...SERVICES, ...(localServices.services || {}) };
@@ -287,7 +307,7 @@ function showAppNotice(message, { actionLabel = '', onAction = null, sticky = fa
   const safe = (v, fallback = '') => typeof v === 'string' && v.trim() ? v.trim() : fallback;
   const title = safe(SITE_CONFIG.title, 'Handul Mini Planet');
   const description = safe(SITE_CONFIG.metaDescription, SITE_CONFIG.description);
-  document.title = `${title} — AI Agent Dashboard`;
+  document.title = `${title} | 한들의 미니플랜츠`;
   document.getElementById('introKicker').textContent = safe(SITE_CONFIG.kicker, 'A LIVING AGENT VILLAGE');
   const titleWords = title.split(/\s+/);
   const titleEl = document.getElementById('introTitle');
@@ -5683,21 +5703,6 @@ function makeCharacter(bodyColor, headColor = 0xffe8cf, name = null, opts = {}) 
   const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.225, 0.44, 12), bodyMat);
   torso.position.y = 0.66; torso.castShadow = true; addOutline(torso);
   body.add(torso);
-  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.26, 0.024), trimMat);
-  seam.position.set(0, 0.64, 0.218);
-  body.add(seam);
-  [-0.052, 0.052].forEach((x, i) => {
-    const collar = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.04, 0.03), softMat);
-    collar.position.set(x, 0.845, 0.17);
-    collar.rotation.z = (i ? -1 : 1) * 0.48;
-    body.add(collar);
-  });
-  [0.61, 0.70].forEach(y => {
-    const button = new THREE.Mesh(new THREE.SphereGeometry(0.015, 7, 5), trimMat);
-    button.position.set(0.035, y, 0.226);
-    body.add(button);
-  });
-
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.12, 10), skinMat);
   neck.position.y = 0.91;
   body.add(neck);
@@ -5708,7 +5713,7 @@ function makeCharacter(bodyColor, headColor = 0xffe8cf, name = null, opts = {}) 
   headRig.position.y = 1.055;
   body.add(headRig);
   g.userData.headRig = headRig;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 13), skinMat);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 9), skinMat);
   head.scale.set(1.02, 1.02, 0.96);
   head.castShadow = true; addOutline(head);
   headRig.add(head);
@@ -5724,20 +5729,7 @@ function makeCharacter(bodyColor, headColor = 0xffe8cf, name = null, opts = {}) 
     [-0.07, 0.07].forEach(x => {
       const eye = new THREE.Mesh(new THREE.SphereGeometry(0.029, 9, 7), eyeMat);
       eye.position.set(x, 0.018, 0.204);
-      const glint = new THREE.Mesh(
-        new THREE.SphereGeometry(0.008, 6, 4),
-        new THREE.MeshBasicMaterial({ color: 0xfffbef }),
-      );
-      glint.position.set(-0.007, 0.009, 0.026);
-      eye.add(glint);
       headRig.add(eye);
-    });
-    const cheekMat = toonMat(0xe9a49d);
-    [-0.128, 0.128].forEach(x => {
-      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.018, 7, 5), cheekMat);
-      cheek.scale.set(1.05, 0.56, 0.38);
-      cheek.position.set(x, -0.035, 0.196);
-      headRig.add(cheek);
     });
     const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.014, 7, 5), toonMat(0x9d6667));
     mouth.scale.set(1.45, 0.34, 0.32);
@@ -5762,7 +5754,7 @@ function makeCharacter(bodyColor, headColor = 0xffe8cf, name = null, opts = {}) 
   [['armL', -0.235], ['armR', 0.235]].forEach(([key, x]) => {
     const pivot = new THREE.Group();
     pivot.position.set(x, 0.84, 0);                      // shoulder
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.20, 4, 8), bodyMat);
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.20, 2, 7), bodyMat);
     arm.position.y = -0.145; arm.castShadow = true; addOutline(arm);
     pivot.add(arm);
     if (handsVisible) {
@@ -5776,7 +5768,7 @@ function makeCharacter(bodyColor, headColor = 0xffe8cf, name = null, opts = {}) 
   [['legL', -0.10], ['legR', 0.10]].forEach(([key, x]) => {
     const pivot = new THREE.Group();
     pivot.position.set(x, 0.45, 0);                      // hip
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.064, 0.19, 4, 8), pantsMat);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.064, 0.19, 2, 7), pantsMat);
     leg.position.y = -0.155; leg.castShadow = true; addOutline(leg);
     const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 7), shoeMat);
     shoe.scale.set(0.9, 0.56, 1.28);
@@ -5985,14 +5977,12 @@ function addAgentAccessories(c, visual = {}) {
     sash.position.set(0, 0.70, 0.225);
     sash.rotation.z = -0.42;
     body.add(sash);
-    const polaris = new THREE.Mesh(new THREE.OctahedronGeometry(0.047, 0), toonMat(0xffd76b));
-    polaris.scale.set(0.9, 1.35, 0.7);
-    polaris.position.set(-0.105, 0.77, 0.255);
-    body.add(polaris);
-    const backStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.052, 0), gold);
-    backStar.scale.set(1, 1.5, 0.3);
-    backStar.position.set(0, 0.64, -0.21);
-    body.add(backStar);
+    const star = Array.from({ length: 16 }, (_, i) => {
+      const r = i % 2 ? 0.019 : i % 4 ? 0.041 : 0.062;
+      return [Math.cos(i * Math.PI / 8) * r, Math.sin(i * Math.PI / 8) * r];
+    });
+    cutPanel(body, star, gold, [-0.105, 0.77, 0.27], 'north-star-brooch', 0.014);
+    cutPanel(body, star, gold, [0, 0.64, -0.21], 'north-star-back', 0.014);
     c.userData.labelHeight = 1.68;
     c.userData.activityHeight = 1.56;
   } else if (style === 'clockwork-steward') {
@@ -6336,8 +6326,9 @@ function animateCharacterWalk(char, move01, t) {
 }
 
 const CHARACTER_WORLD_SCALE = 0.72;
-const player = makeCharacter(save.data.modelFiles.base, 0xffe8cf, '한들');   // 나 — avatar color from saved state
+const player = makeCharacter(save.data.modelFiles.base, 0xffe8cf, '여행자', { cap: false });
 batchStaticMeshTree(player);
+const dressVisitor = makeVisitorWardrobe(THREE, player, toonMat, save.data.modelFiles);
 player.scale.setScalar(CHARACTER_WORLD_SCALE);
 const body = player.userData.body;
 scene.add(player);
@@ -6401,15 +6392,29 @@ function closeVisitorPanels(exceptId = '') {
     });
     document.getElementById(closeId)?.addEventListener('click', () => closeVisitorPanels());
   }
-  const current = save.data.modelFiles.base;
+  const look = save.data.modelFiles;
+  for (const [id, field] of [['guestHair', 'hair'], ['guestCoat', 'outfit']]) {
+    const select = document.getElementById(id);
+    select.value = look[field];
+    select.addEventListener('change', () => {
+      look[field] = select.value;
+      dressVisitor(look.hair, look.outfit);
+      save.store();
+    });
+  }
+  const current = look.base;
   for (const swatch of document.querySelectorAll('[data-avatar-color]')) {
     const color = parseInt(swatch.dataset.avatarColor, 16);
     swatch.classList.toggle('active', color === current);
+    swatch.setAttribute('aria-pressed', String(color === current));
     swatch.addEventListener('click', () => {
       setCharacterBodyColor(player, color);
       save.data.modelFiles.base = color;
       save.store();
-      document.querySelectorAll('[data-avatar-color]').forEach(b => b.classList.toggle('active', b === swatch));
+      document.querySelectorAll('[data-avatar-color]').forEach(b => {
+        b.classList.toggle('active', b === swatch);
+        b.setAttribute('aria-pressed', String(b === swatch));
+      });
     });
   }
   addEventListener('keydown', (e) => { if (e.key === 'Escape') closeVisitorPanels(); });
@@ -8275,6 +8280,7 @@ addEventListener('keydown', (e) => {
 
 // enter / leave edit mode (wired to UI buttons below)
 function enterEditMode() {
+  if (!(ownerExpires > Date.now())) return;
   roseStory.close();
   cancelBoatModeToSafeSurface();
   editMode = true;
@@ -8652,12 +8658,13 @@ renderer.domElement.addEventListener('webglcontextlost', () => worldLoop.refresh
 renderer.domElement.addEventListener('webglcontextrestored', () => worldLoop.refresh());
 worldLoop.start();
 
+document.getElementById('introLoading').textContent = '';
 startBtn.disabled = false;
 startBtn.textContent = '에이전트 관제하기';
 const introExploreBtn = document.getElementById('exploreModeBtn');
 if (introExploreBtn) {
   introExploreBtn.disabled = false;
-  introExploreBtn.textContent = '직접 산책하기';
+  introExploreBtn.textContent = '손님으로 산책하기';
 }
 if (STARTUP_WARNINGS.length) {
   setTimeout(() => showAppNotice(STARTUP_WARNINGS.join(' '), {
@@ -9293,7 +9300,7 @@ addEventListener('keydown', anyKeyStart);
     freshnessEl.classList.toggle('stale', !!stale || connectionState === 'offline');
     if (dashboardView.publicationMode === 'static-demo') {
       freshnessEl.classList.remove('stale');
-      freshnessEl.textContent = RUNTIME_CONFIG.publication?.notice || 'Hermes 미연결 · 공개용 샘플 데이터';
+      freshnessEl.textContent = RUNTIME_CONFIG.publication?.notice || '맥 미니 미연결 · 공개용 샘플 데이터';
     } else if (dashboardView.isStale) {
       freshnessEl.textContent = sourceAge ? `상태 만료 · 데이터 ${sourceAge}` : '상태 만료 · 공개 상태를 확인해주세요';
     } else if (connectionState === 'offline') freshnessEl.textContent = checked ? `연결 끊김 · 마지막 확인 ${checked}` : '상태 연결을 확인해주세요';
@@ -9893,7 +9900,7 @@ addEventListener('keydown', anyKeyStart);
     el('teamTaskCount').textContent = tasks.length + (tasks.length === 1 ? ' task' : ' tasks');
     if (!tasks.length) {
       const copy = dashboardView.publicationMode === 'static-demo'
-        ? 'Hermes 연결 후 공개 승인된 작업만 이곳에 표시됩니다.'
+        ? '맥 미니 연결 후 공개 승인된 작업만 이곳에 표시됩니다.'
         : '공개 승인된 작업이 생기면 이곳에 흐름이 나타납니다.';
       renderTeamEmpty(container, '☕', '공개된 작업 없음', copy);
       return;
@@ -10002,7 +10009,7 @@ addEventListener('keydown', anyKeyStart);
       ? (RUNTIME_CONFIG.publication?.label || '정적 데모')
       : `v${dashboardView.schemaVersion || '?'} · ${dashboardView.source || 'bridge'}`;
     el('teamPanelSource').textContent = source;
-    el('teamPanelSource').title = dashboardView.sourceGeneratedAt || 'Hermes bridge 연결 전';
+    el('teamPanelSource').title = dashboardView.sourceGeneratedAt || '맥 미니 연결 전';
     el('teamMetricAgents').textContent = String(AGENTS.length);
     el('teamMetricActive').textContent = String(activeCount);
     el('teamMetricApprovals').textContent = String(approvals.length);
@@ -10197,7 +10204,7 @@ addEventListener('keydown', anyKeyStart);
       empty.append(
         makeResultText('span', '', '◇'),
         makeResultText('strong', '', '아직 공개된 결과가 없습니다'),
-        makeResultText('small', '', '헤르메스가 공개 가능한 결과를 남기면 이 집에 최대 6개까지 조용히 쌓입니다.'),
+        makeResultText('small', '', '공개할 결과가 도착하면 이 집에 최대 6개까지 조용히 쌓입니다.'),
       );
       list.appendChild(empty);
       return;
@@ -10262,6 +10269,16 @@ addEventListener('keydown', anyKeyStart);
       features: el('serviceFeatures'), repository: el('serviceRepoBtn'),
       open: el('serviceOpenBtn'), checked: el('serviceChecked'),
     }, svc || {}, { allowLocal: IS_LOCAL_RUNTIME && URL_PARAMS.get('publicPreview') !== '1' });
+    const doors = el('houseDoors');
+    doors.replaceChildren();
+    for (const entry of destinations.filter(item => item.house === a.key)) {
+      const target = serviceDetails(entry).url;
+      if (!target) continue;
+      const link = document.createElement('a');
+      link.href = target;
+      link.textContent = entry.name + ' 열기 ↗';
+      doors.append(link);
+    }
     const parsedUrl = details.url ? new URL(details.url) : null;
     const crossOrigin = !!(parsedUrl && parsedUrl.origin !== location.origin);
     const note = svc?.note || '';
@@ -11293,5 +11310,16 @@ if (URL_PARAMS.has('dev')) {
     const report = window.devPlanet.testAllHomes();
     document.body.dataset.homeVerification = JSON.stringify(report);
     console.info('devPlanet home verification', report);
+  }
+}
+
+const requestedVisit = URL_PARAMS.get('visit');
+if (['walk', 'agents', 'studio'].includes(requestedVisit)) {
+  beginGame(requestedVisit === 'walk' ? 'explore' : 'dashboard', { cinematic: false });
+  if (requestedVisit === 'studio') enterEditMode();
+  if (requestedVisit === 'walk' && !save.data.visitorDressed) {
+    document.getElementById('appearanceToggle')?.click();
+    save.data.visitorDressed = true;
+    save.store();
   }
 }

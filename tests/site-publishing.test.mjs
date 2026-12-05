@@ -68,7 +68,7 @@ test('public editor repeats the browser-only persistence boundary', () => {
   const index = read('index.html');
   const notice = '이 편집은 현재 브라우저에만 저장되며 공개 홈페이지 원본은 변경하지 않습니다.';
   assert.equal(index.split(notice).length - 1, 2);
-  assert.match(index, /정적 데모 · Hermes 미연결 · 상태와 결과는 공개용 샘플입니다\./);
+  assert.match(index, /정적 데모 · 맥 미니 미연결 · 상태와 결과는 공개용 샘플입니다\./);
 });
 
 test('minimal Pages artifact contains runtime files and excludes development files', () => {
@@ -81,6 +81,7 @@ test('minimal Pages artifact contains runtime files and excludes development fil
 
     assert.deepEqual(readdirSync(directory).sort(), [
       'LICENSE',
+      '_redirects',
       'agent-results.json',
       'agent-status.json',
       'assets',
@@ -89,6 +90,7 @@ test('minimal Pages artifact contains runtime files and excludes development fil
       'index.html',
       'manifest.json',
       'robots.txt',
+      'services',
       'sitemap.xml',
       'src',
       'sw.js',

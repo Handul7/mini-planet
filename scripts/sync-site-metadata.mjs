@@ -2,6 +2,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { syncHomeDirectory } from './home-directory.mjs';
+
 const scriptFile = fileURLToPath(import.meta.url);
 const defaultRoot = resolve(dirname(scriptFile), '..');
 
@@ -38,7 +40,7 @@ export function syncSiteMetadata({ root = defaultRoot, logger = console } = {}) 
   const description = String(config.metaDescription || config.description || '').trim();
 
   let index = read('index.html');
-  index = index.replace(/<title>[^<]*<\/title>/, `<title>${escapeAttribute(title)} — AI Agent Dashboard</title>`);
+  index = index.replace(/<title>[^<]*<\/title>/, `<title>${escapeAttribute(title)} | 한들의 미니플랜츠</title>`);
   index = replaceTagValue(index, 'siteDescription', 'content', description);
   index = replaceTagValue(index, 'ogSiteName', 'content', title);
   index = replaceTagValue(index, 'ogTitle', 'content', title);
@@ -49,6 +51,9 @@ export function syncSiteMetadata({ root = defaultRoot, logger = console } = {}) 
   index = replaceTagValue(index, 'twitterDescription', 'content', description);
   index = replaceTagValue(index, 'twitterImage', 'content', socialImageUrl);
   index = replaceTagValue(index, 'canonicalUrl', 'href', url);
+  const owner = config.ownerUrl ? new URL(config.ownerUrl) : null;
+  if (owner && (owner.protocol !== 'https:' || owner.username || owner.password)) throw new Error('관리자 주소는 공개 가능한 HTTPS 로그인 페이지여야 합니다.');
+  index = replaceTagValue(index, 'ownerEntrance', 'href', owner?.href || '?owner=1');
   write('index.html', index);
 
   const manifest = JSON.parse(read('manifest.json'));
@@ -66,4 +71,5 @@ export function syncSiteMetadata({ root = defaultRoot, logger = console } = {}) 
 
 if (process.argv[1] && resolve(process.argv[1]) === scriptFile) {
   syncSiteMetadata();
+  syncHomeDirectory(new URL('../index.html', import.meta.url), new URL('../', import.meta.url));
 }

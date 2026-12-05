@@ -1,5 +1,6 @@
 import {
   copyFileSync,
+  writeFileSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -11,6 +12,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+import { syncHomeDirectory, labRedirect } from './home-directory.mjs';
+
 const publicEntries = [
   'index.html',
   'src',
@@ -70,6 +73,15 @@ for (const entry of publicEntries) {
   if (!existsSync(source)) throw new Error(`필수 공개 항목이 없습니다: ${entry}`);
   copyPublicTree(source, resolve(output, entry), stats);
 }
+
+syncHomeDirectory(resolve(output, 'index.html'), new URL('../', import.meta.url));
+
+const lab = labRedirect(new URL('../', import.meta.url));
+mkdirSync(resolve(output, 'services/local-lab'), { recursive: true });
+writeFileSync(resolve(output, 'services/local-lab/index.html'), lab.html);
+writeFileSync(resolve(output, '_redirects'), `/services/local-lab/ ${lab.upstream} 302\n`);
+stats.files += 2;
+stats.bytes += Buffer.byteLength(lab.html) + Buffer.byteLength(`/services/local-lab/ ${lab.upstream} 302\n`);
 
 console.log(`정적 배포본 생성: ${output}`);
 console.log(`공개 파일 ${stats.files}개 · ${(stats.bytes / 1024 / 1024).toFixed(2)} MiB`);

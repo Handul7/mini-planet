@@ -24,14 +24,24 @@ if (dev) {
   if (styles) styles.href = new URL(`./style.css?dev=${Date.now()}`, import.meta.url).href;
 }
 
-import(`./main.js?${dev ? `dev=${Date.now()}` : 'v=119'}`).catch((error) => {
-  console.error('Mini Planet boot failed', error);
-  showMiniPlanetBootError();
-});
+const visit = params.get('visit');
+const ownerPage = params.get('owner') === '1';
+const worldPage = !ownerPage && (dev || ['walk', 'agents', 'studio'].includes(visit));
+if (ownerPage) {
+  import('./owner-entry.js').then(module => module.openOwner()).catch(showMiniPlanetBootError);
+}
+if (worldPage) {
+  document.body.classList.remove('home-active');
+  document.getElementById('planetHome').hidden = true;
+  import(`./main.js?${dev ? `dev=${Date.now()}` : 'v=120'}`).catch((error) => {
+    console.error('Mini Planet boot failed', error);
+    showMiniPlanetBootError();
+  });
+}
 
 // Service-worker caching is progressive enhancement. Development unregisters
 // only this app's scope so source changes always load immediately.
-if ('serviceWorker' in navigator) {
+if (!ownerPage && worldPage && visit !== 'studio' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     const appScope = new URL('../', import.meta.url).href;
     if (dev) {

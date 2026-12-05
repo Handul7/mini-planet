@@ -18,7 +18,7 @@ test('catalog covers the six public repositories with honest launch states', () 
     assert.equal(service.embed, false);
     assert.ok(serviceDetails(service).repository);
   }
-  assert.deepEqual(services.filter(item => serviceDetails(item).url).map(item => item.name), ['오늘 날씨 검색', 'Hermes Local Lab']);
+  assert.deepEqual(services.filter(item => serviceDetails(item).url).map(item => item.name), ['Hermes Local Lab']);
   assert.equal(serviceDetails(config.services.rodi).status, 'current');
   assert.equal(serviceDetails(config.services.anne).status, 'source');
   assert.equal(serviceDetails(config.services.yul).status, 'prototype');
@@ -63,9 +63,9 @@ function elements() {
 
 test('service rendering uses text nodes, safe links and clears old launch URLs when switching', () => {
   const nodes = elements();
-  renderServiceDetails(nodes, { ...config.services.jarvis, features: ['<img src=x onerror=alert(1)>'] });
+  renderServiceDetails(nodes, { ...config.services.ludwig, features: ['<img src=x onerror=alert(1)>'] });
   assert.equal(nodes.features.children[0].textContent, '<img src=x onerror=alert(1)>');
-  assert.equal(nodes.open.attrs.href, config.services.jarvis.url);
+  assert.equal(nodes.open.attrs.href, config.services.ludwig.url);
   assert.equal(nodes.open.attrs.rel, 'noopener noreferrer');
   assert.equal(nodes.repository.attrs.target, '_blank');
   renderServiceDetails(nodes, config.services.anne);
@@ -83,7 +83,7 @@ test('service rendering uses text nodes, safe links and clears old launch URLs w
 
 test('local overrides remain opt-in to localhost and public preview skips them', async () => {
   const source = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
-  assert.match(source, /if \(IS_LOCAL_RUNTIME && URL_PARAMS.get\('publicPreview'\) !== '1'\)/);
+  assert.match(source, /if \(IS_LOCAL_RUNTIME && URL_PARAMS.get\('publicPreview'\) !== '1' && URL_PARAMS.has\('dev'\)\)/);
   assert.match(source, /allowLocal: IS_LOCAL_RUNTIME && URL_PARAMS.get\('publicPreview'\) !== '1'/);
   assert.doesNotMatch(source, /function checkReachable\(/);
   assert.doesNotMatch(source, /mode: 'no-cors'/);
