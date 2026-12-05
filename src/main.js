@@ -10417,6 +10417,7 @@ addEventListener('keydown', anyKeyStart);
     nearBoat = boat;
     if (promptKey === interactionPromptKey) return;
     interactionPromptKey = promptKey;
+    const svc = best && (publicEntrance(best) || best.service);
     if (mobileInteractBtn) {
       mobileInteractBtn.disabled = !promptKey;
       const label = activeBoatItem
@@ -10424,7 +10425,7 @@ addEventListener('keydown', anyKeyStart);
         : boat
           ? '어선 승선'
           : best
-            ? (best.service?.name || best.kor + '의 집') + ' 입장'
+            ? (svc?.name || best.kor + '의 집') + ' 입장'
             : '가까운 집 또는 배 이용';
       mobileInteractBtn.setAttribute('aria-label', label);
       mobileInteractBtn.title = label;
@@ -10445,7 +10446,6 @@ addEventListener('keydown', anyKeyStart);
       promptEl.tabIndex = 0;
       setInteractiveState(promptEl, true);
     } else if (best) {
-      const svc = publicEntrance(best) || best.service;
       promptEl.textContent = '';
       const door = document.createElement('span');
       door.textContent = svc ? `${svc.icon || '🚪'} ` : '🚪 ';
