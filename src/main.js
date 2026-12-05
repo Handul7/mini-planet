@@ -3687,8 +3687,7 @@ function currentLayoutAudit() {
     entries,
     expectedOwners: AGENT_CONFIG.map((agent) => agent.key),
     requiredTypes: [
-      'opsBeacon', 'wayfinder', 'harborCrane',
-      'civicPavilion', 'ferryGate',
+      'opsBeacon', 'civicPavilion',
     ],
     planetRadius: R,
     spawnN: DEFAULT_PLAYER_SPAWN_DIR.toArray(),
@@ -4074,6 +4073,7 @@ function loadSavedLayout() {
     clean = migrateSavedComposition(clean, JSON.stringify(clean), '111', migrateVillageFrontage);
     clean = migrateSavedComposition(clean, JSON.stringify(clean), '116', migrateVillageBalance);
     clean = migrateSavedComposition(clean, JSON.stringify(clean), '117', migrateVillageSimplicity);
+    clean = migrateSavedComposition(clean, JSON.stringify(clean), '118', migrateVillageDiet);
     return clean.filter((entry) => !isRetiredOceanTrail(entry));
   } catch (e) { /* corrupt -> fall back to default */ }
   return null;
@@ -5170,7 +5170,51 @@ function migrateVillageSimplicity(layout) {
   return layout.filter((p) => !retired.has(p));
 }
 
-const DEFAULT_LAYOUT = migrateVillageSimplicity(VILLAGE_BALANCED_LAYOUT);
+const VILLAGE_SIMPLIFIED_LAYOUT = migrateVillageSimplicity(VILLAGE_BALANCED_LAYOUT);
+
+function migrateVillageDiet(layout) {
+  const unit = (n) => new THREE.Vector3(...n).normalize();
+  const dir = (p) => p.n ? unit(p.n) : mapDir(p.x, p.z);
+  const yaw = (p) => p.n ? (p.yaw || 0) : canonicalMapYaw(p.x, p.z, p.yaw || 0);
+  const samePath = (a, b) => {
+    if (a.type !== b.type) return false;
+    const actual = normalizePathDirs(a), expected = normalizePathDirs(b);
+    return actual.length === expected.length && actual.every((n, i) => n.angleTo(expected[i]) < 0.003);
+  };
+  const sameProp = (a, b) => a.type === b.type && dir(a).angleTo(dir(b)) < 0.003
+    && Math.abs(wrappedAngle(yaw(a) - yaw(b))) < 0.003
+    && Math.abs((a.scale ?? 1) - (b.scale ?? 1)) < 0.001;
+
+  const retirePropTypes = new Set([
+    'harborShelter', 'marketStall', 'wayfinder', 'ferryGate', 'harborCrane', 'harborBuoy',
+  ]);
+  const stockRetiredProps = VILLAGE_SIMPLIFIED_LAYOUT.filter((p) => p.kind !== 'path' && retirePropTypes.has(p.type));
+  const stockQuayRails = VILLAGE_SIMPLIFIED_LAYOUT.filter((p) => p.kind === 'path' && p.type === 'quayRail');
+  const stockBoard = VILLAGE_SIMPLIFIED_LAYOUT.find((p) => p.type === 'resultBoard');
+  const crookedMid = mapDir(-0.05, -0.22);
+  const straightMid = mapDir(0, -0.22).toArray();
+
+  const out = [];
+  for (const entry of layout) {
+    if (entry.kind !== 'path' && stockRetiredProps.some((orig) => sameProp(entry, orig))) continue;
+    if (entry.kind === 'path' && stockQuayRails.some((orig) => samePath(entry, orig))) continue;
+    const copy = { ...entry };
+    if (copy.type === 'resultBoard' && stockBoard && sameProp(copy, stockBoard)) {
+      copy.scale = 0.62;
+    }
+    if (copy.kind === 'path' && ['road', 'streetEdge'].includes(copy.type)) {
+      const pts = normalizePathDirs(copy);
+      if (pts.length === 3 && pts[1].angleTo(crookedMid) < 0.003) {
+        copy.n = [pts[0].toArray(), straightMid, pts[2].toArray()];
+        delete copy.points;
+      }
+    }
+    out.push(copy);
+  }
+  return out;
+}
+
+const DEFAULT_LAYOUT = migrateVillageDiet(VILLAGE_SIMPLIFIED_LAYOUT);
 
 // Home driveways are terrain tied to each service-home spot — regenerated
 // whenever the layout changes, so they follow the houses around in edit mode.

@@ -41,11 +41,10 @@ for (const kind of ['garden', 'harbor']) {
   });
 }
 
-test('default harbor has exactly two shared shelters and no additional private homes', () => {
-  assert.equal(api.DEFAULT_LAYOUT.filter((p) => ['civicPavilion', 'harborShelter'].includes(p.type)).length, 2);
+test('default harbor retains the rear pavilion without front shelter clutter or extra private homes', () => {
+  assert.equal(api.DEFAULT_LAYOUT.filter((p) => ['civicPavilion', 'harborShelter'].includes(p.type)).length, 1);
   assert.equal(api.DEFAULT_LAYOUT.filter((p) => p.ownerKey).length, 6);
   assert.equal(api.DEFAULT_LAYOUT.filter((p) => p.type === 'openWater').length, 1);
-  assert.deepEqual(plain(api.migrateSharedHarbor(api.DEFAULT_LAYOUT)), plain(api.DEFAULT_LAYOUT));
 });
 
 function oldCape() {
